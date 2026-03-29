@@ -1,0 +1,133 @@
+# HSK4
+Prep
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSK4級 7日間爆速合格トレーナー</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #d32f2f; font-size: 1.5rem; }
+        .day-selector { display: flex; overflow-x: auto; gap: 10px; margin-bottom: 20px; padding-bottom: 5px; }
+        .day-btn { padding: 8px 15px; border: none; background: #ddd; border-radius: 20px; cursor: pointer; white-space: nowrap; }
+        .day-btn.active { background: #d32f2f; color: white; }
+        .question-box { background: #fff8f8; border: 1px solid #ffcdd2; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .jp-hint { font-size: 0.9rem; color: #666; margin-bottom: 10px; }
+        .cn-target { font-size: 1.2rem; font-weight: bold; margin-bottom: 15px; color: #1976d2; }
+        input[type="text"] { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 10px; box-sizing: border-box; font-size: 1rem; }
+        .btn-group { display: flex; gap: 10px; }
+        button.action-btn { flex: 1; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .mic-btn { background: #4caf50; color: white; }
+        .check-btn { background: #2196f3; color: white; }
+        .result { margin-top: 15px; padding: 10px; border-radius: 8px; display: none; text-align: center; font-weight: bold; }
+        .success { background: #e8f5e9; color: #2e7d32; }
+        .error { background: #ffebee; color: #c62828; }
+        #status { font-size: 0.8rem; text-align: center; color: #888; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>HSK4級 7日間爆速合格</h1>
+    
+    <div class="day-selector" id="daySelector">
+        <!-- JSで生成 -->
+    </div>
+
+    <div class="question-box">
+        <div id="dayLabel" style="font-weight: bold; color: #d32f2f; margin-bottom: 5px;">Day 1: 基本語順</div>
+        <div class="jp-hint" id="jpHint">ヒント: 彼は昨日北京へ行きました。</div>
+        <div class="cn-target" id="cnTarget">他昨天去北京了。</div>
+        
+        <input type="text" id="textInput" placeholder="ここに中国語を入力（文字練習）">
+        
+        <div class="btn-group">
+            <button class="action-btn mic-btn" onclick="startDictation()">🎤 音声で入力</button>
+            <button class="action-btn check-btn" onclick="checkAnswer()">判定する</button>
+        </div>
+        <div id="status">ボタンを押して話してください</div>
+    </div>
+
+    <div id="resultBox" class="result"></div>
+</div>
+
+<script>
+    // 問題データ（Day1〜Day7）
+    const quizData = {
+        1: { title: "Day 1: 基本語順", jp: "彼は昨日北京へ行きました。", cn: "他昨天去北京了。" },
+        2: { title: "Day 2: 把構文(処置)", jp: "コップを壊してしまった。", cn: "我把杯子弄坏了。" },
+        3: { title: "Day 3: 被構文(受身)", jp: "財布が盗まれた。", cn: "钱包被偷了。" },
+        4: { title: "Day 4: 比較文", jp: "今日は昨日よりずっと暑い。", cn: "今天比昨天熱得多。" },
+        5: { title: "Day 5: 経験・完了", jp: "私は一度中国へ行ったことがある。", cn: "我去过一次中国。" },
+        6: { title: "Day 6: 強調構文", jp: "彼は飛行機で来たのです。", cn: "他是坐飞机来的。" },
+        7: { title: "Day 7: 総仕上げ", jp: "この問題はそれほど難しくない。", cn: "这个问题没那么难。" }
+    };
+
+    let currentDay = 1;
+
+    // 初期化
+    const daySelector = document.getElementById('daySelector');
+    for (let i = 1; i <= 7; i++) {
+        const btn = document.createElement('button');
+        btn.innerText = `Day ${i}`;
+        btn.className = `day-btn ${i === 1 ? 'active' : ''}`;
+        btn.onclick = () => setDay(i);
+        daySelector.appendChild(btn);
+    }
+
+    function setDay(day) {
+        currentDay = day;
+        document.querySelectorAll('.day-btn').forEach((btn, idx) => {
+            btn.className = `day-btn ${idx + 1 === day ? 'active' : ''}`;
+        });
+        const data = quizData[day];
+        document.getElementById('dayLabel').innerText = data.title;
+        document.getElementById('jpHint').innerText = "和訳: " + data.jp;
+        document.getElementById('cnTarget').innerText = data.cn;
+        document.getElementById('textInput').value = "";
+        hideResult();
+    }
+
+    // 音声認識の設定
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'zh-CN'; // 中国語（簡体字）
+    recognition.interimResults = false;
+
+    function startDictation() {
+        document.getElementById('status').innerText = "聴取中... 中国語で話してください";
+        recognition.start();
+    }
+
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById('textInput').value = transcript;
+        document.getElementById('status').innerText = "認識完了";
+        checkAnswer();
+    };
+
+    function checkAnswer() {
+        const userInput = document.getElementById('textInput').value.trim().replace(/[。？！，]/g, "");
+        const correctAnswer = quizData[currentDay].cn.replace(/[。？！，]/g, "");
+        const resultBox = document.getElementById('resultBox');
+
+        resultBox.style.display = "block";
+        if (userInput === correctAnswer) {
+            resultBox.className = "result success";
+            resultBox.innerText = "太棒了！(素晴らしい) 正解です！";
+        } else {
+            resultBox.className = "result error";
+            resultBox.innerHTML = `惜しい！<br>正解: ${quizData[currentDay].cn}<br>入力: ${userInput}`;
+        }
+    }
+
+    function hideResult() {
+        document.getElementById('resultBox').style.display = "none";
+        document.getElementById('status').innerText = "ボタンを押して話してください";
+    }
+</script>
+
+</body>
+</html>
